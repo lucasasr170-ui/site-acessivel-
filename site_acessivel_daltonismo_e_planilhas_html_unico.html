@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acessibilidade: Daltonismo + Planilhas</title>
+  <style>
+    :root{
+      /* Paleta padrão (segura para a maioria dos tipos de daltonismo) */
+      --bg: #ffffff;
+      --text: #1b1b1b;
+      --muted: #5a5a5a;
+      --primary: #2d7fb8;   /* azul médio */
+      --accent:  #e69f00;   /* âmbar */
+      --ok:      #009e73;   /* teal */
+      --warn:    #cc79a7;   /* magenta */
+      --danger:  #d55e00;   /* laranja queimado */
+      --border:  #d7d7d7;
+      --focus:   #6a5acd;   /* slateblue */
+      --table-zebra: #f6f7f9;
+      --table-hover: #eef5ff;
+      --radius: 14px;
+      --space: 12px;
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    [data-contraste="alto"]{
+      --bg: #000;
+      --text: #fff;
+      --muted: #e0e0e0;
+      --primary: #00ffff;
+      --accent:  #ffff00;
+      --ok:      #00ff00;
+      --warn:    #ff00ff;
+      --danger:  #ff7f50;
+      --border:  #888;
+      --table-zebra: #111;
+      --table-hover: #1a1a1a;
+      --focus: #00ffff;
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:var(--font);
+      line-height:1.5;
+    }
+
+    .skip-link{
+      position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;
+    }
+    .skip-link:focus{
+      position:static;width:auto;height:auto;padding:8px 12px;background:var(--accent);color:#000;
+    }
+
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter:saturate(1.1) blur(8px);
+      background:color-mix(in srgb, var(--bg) 85%, transparent);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1200px;margin:0 auto;padding:18px}
+    .toolbar{
+      display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+    }
+    .title{font-size:clamp(18px,2.8vw,28px);font-weight:800;letter-spacing:.2px}
+
+    .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    .btn,button,input[type="file"]::file-selector-button{
+      border:1px solid var(--border);background:var(--bg);color:var(--text);
+      padding:8px 12px;border-radius:var(--radius);cursor:pointer;
+    }
+    .btn[aria-pressed="true"], .btn.primary{background:var(--primary);color:#fff;border-color:color-mix(in srgb, var(--primary), #000 20%)}
+    .btn:focus-visible, .input:focus-visible, select:focus-visible{
+      outline:3px solid var(--focus); outline-offset:2px;
+    }
+    .toggle{display:inline-flex;align-items:center;gap:6px}
+    .toggle input{accent-color:var(--primary)}
+
+    main{max-width:1200px;margin:18px auto;padding:0 18px;display:grid;gap:18px}
+    section{border:1px solid var(--border);border-radius:var(--radius);padding:18px;background:color-mix(in srgb, var(--bg) 98%, #fff 2%)}
+    section h2{margin-top:0;font-size:1.25rem}
+
+    /* Grade responsiva */
+    .grid{display:grid;gap:18px}
+    @media (min-width: 980px){
+      .grid.cols-2{grid-template-columns: 1fr 1fr}
+      .grid.cols-3{grid-template-columns: 1.2fr 1fr 1fr}
+    }
+
+    /* Painéis e cartões */
+    .card{border:1px dashed var(--border);border-radius:var(--radius);padding:12px}
+    .label{font-weight:600}
+    .muted{color:var(--muted)}
+
+    /* Padrões (para diferenciar cores sem depender da cor) */
+    .swatch{position:relative;min-height:64px;border-radius:12px;border:1px solid var(--border);display:grid;place-items:center;padding:8px}
+    .swatch[data-pattern="listras"]{background-image:repeating-linear-gradient(45deg, #0000 0 10px, #0002 10px 20px)}
+    .swatch[data-pattern="pontos"]{background-image:radial-gradient(#0003 1px, #0000 1px);background-size:8px 8px}
+    .swatch[data-pattern="xadrez"]{background-image:linear-gradient(45deg,#0001 25%,#0000 25%,#0000 75%,#0001 75%,#0001),linear-gradient(45deg,#0001 25%,#0000 25%,#0000 75%,#0001 75%,#0001);background-position:0 0,4px 4px;background-size:8px 8px}
+
+    /* Tabela acessível */
+    .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
+    table{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
+    thead th{
+      position:sticky;top:0;background:var(--bg);
+      border-bottom:2px solid var(--border);text-align:left;padding:10px;font-weight:700
+    }
+    tbody td{padding:8px 10px;border-bottom:1px solid var(--border)}
+    tbody tr:nth-child(even){background:var(--table-zebra)}
+    tbody tr:hover{background:var(--table-hover)}
+    th button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+    th[aria-sort="ascending"] .arrow::after{content:"▲"}
+    th[aria-sort="descending"] .arrow::after{content:"▼"}
+
+    .hint{font-size:.9rem}
+
+    /* Visual simulável para daltonismo por filtros */
+    .sim-area{border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+    .preview{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .chip{border:1px solid var(--border);border-radius:999px;padding:10px 12px;text-align:center;font-weight:700}
+
+    /* Preferência de fonte amigável */
+    [data-fonte="dys"]{letter-spacing: 0.04em; word-spacing: 0.08em;}
+
+    footer{padding:28px 18px;color:var(--muted);text-align:center}
+  </style>
+</head>
+<body data-contraste="normal" data-fonte="normal">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+  <header role="banner">
+    <div class="wrap toolbar" aria-label="Barra de ferramentas">
+      <div class="title">Acessibilidade para Daltonismo + Planilhas</div>
+      <div class="controls" role="group" aria-label="Preferências de exibição">
+        <label class="toggle" title="Ativar alto contraste">
+          <input id="chkContraste" type="checkbox" aria-pressed="false" />
+          Alto contraste
+        </label>
+        <label class="toggle" title="Fonte com espaçamento ampliado (amigável para dislexia)">
+          <input id="chkFonte" type="checkbox" aria-pressed="false" />
+          Fonte amigável
+        </label>
+        <button id="btnAumentar" class="btn" title="Aumentar texto (Ctrl + '+')">A+</button>
+        <button id="btnDiminuir" class="btn" title="Diminuir texto (Ctrl + '-')">A−</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <section aria-labelledby="sec-intro">
+      <h2 id="sec-intro">Objetivo</h2>
+      <p>
+        Este site demonstra como <strong>unir programação, design e análise de dados</strong> para criar
+        recursos acessíveis e <strong>inclusivos para pessoas com daltonismo</strong> (protanopia, deuteranopia e tritanopia) e outras necessidades.
+        Você pode testar paletas com <em>padrões</em>, conferir <em>contraste</em> conforme a WCAG, e
+        <em>organizar/formatar planilhas</em> (CSV) de forma acessível.
+      </p>
+      <p class="hint">Dica: todos os controles funcionam por teclado. Use <kbd>Tab</kbd>/<kbd>Shift+Tab</kbd> para navegar e <kbd>Enter</kbd>/<kbd>Barra de espaço</kbd> para ativar.</p>
+    </section>
+
+    <section aria-labelledby="sec-cores" class="grid cols-2">
+      <div>
+        <h2 id="sec-cores">Cores seguras + padrões</h2>
+        <div class="grid">
+          <div class="card">
+            <div class="label">Amostras com padrões (não dependem só da cor)</div>
+            <div class="grid cols-3" style="margin-top:10px">
+              <div class="swatch" id="sw1" data-pattern="listras" aria-label="Amostra 1">Título</div>
+              <div class="swatch" id="sw2" data-pattern="pontos" aria-label="Amostra 2">Dado A</div>
+              <div class="swatch" id="sw3" data-pattern="xadrez" aria-label="Amostra 3">Dado B</div>
+            </div>
+            <p class="muted" style="margin-top:8px">As amostras usam <em>padrões</em> (listras/pontos/xadrez) para distinguir categorias mesmo quando as cores parecem iguais.</p>
+          </div>
+
+          <div class="card">
+            <div class="label">Construa sua paleta</div>
+            <div class="grid cols-3" style="align-items:end">
+              <div>
+                <label class="label" for="fg">Cor do texto</label>
+                <input id="fg" type="color" value="#1b1b1b" aria-describedby="fgd" />
+                <div id="fgd" class="muted">Escolha a cor do texto</div>
+              </div>
+              <div>
+                <label class="label" for="bg">Cor do fundo</label>
+                <input id="bg" type="color" value="#ffffff" aria-describedby="bgd" />
+                <div id="bgd" class="muted">Escolha a cor do fundo</div>
+              </div>
+              <div>
+                <button id="btnAplicar" class="btn primary">Aplicar + Testar contraste</button>
+              </div>
+            </div>
+            <div id="resultadoWCAG" class="card" role="status" aria-live="polite" style="margin-top:10px">Contraste: —</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 id="sec-simulacao">Simulação de Daltonismo</h2>
+        <p class="muted">Pré-visualize como chips de interface podem ser percebidos por diferentes tipos de daltonismo.</p>
+        <div class="grid" style="gap:10px">
+          <label class="toggle"><input type="radio" name="sim" value="normal" checked> Visão normal</label>
+          <label class="toggle"><input type="radio" name="sim" value="protanopia"> Protanopia</label>
+          <label class="toggle"><input type="radio" name="sim" value="deuteranopia"> Deuteranopia</label>
+          <label class="toggle"><input type="radio" name="sim" value="tritanopia"> Tritanopia</label>
+        </div>
+        <div class="sim-area" id="simArea" aria-live="polite">
+          <div class="preview" id="preview">
+            <div class="chip" style="background:var(--primary);color:#fff">Primária</div>
+            <div class="chip" style="background:var(--accent);color:#000">Acento</div>
+            <div class="chip" style="background:var(--ok);color:#000">OK</div>
+            <div class="chip" style="background:var(--warn);color:#000">Aviso</div>
+          </div>
+        </div>
+        <!-- Filtros de matriz de cor em SVG (aproximações) -->
+        <svg width="0" height="0" aria-hidden="true" focusable="false">
+          <filter id="prot">
+            <feColorMatrix type="matrix" values="
+              0.56667 0.43333 0       0 0
+              0.55833 0.44167 0       0 0
+              0       0.24167 0.75833 0 0
+              0       0       0       1 0"/>
+          </filter>
+          <filter id="deut">
+            <feColorMatrix type="matrix" values="
+              0.625 0.375 0     0 0
+              0.7   0.3   0     0 0
+              0     0.3   0.7   0 0
+              0     0     0     1 0"/>
+          </filter>
+          <filter id="trit">
+            <feColorMatrix type="matrix" values="
+              0.95  0.05  0     0 0
+              0     0.433 0.567 0 0
+              0     0.475 0.525 0 0
+              0     0     0     1 0"/>
+          </filter>
+        </svg>
+      </div>
+    </section>
+
+    <section aria-labelledby="sec-planilhas">
+      <h2 id="sec-planilhas">Organizar e formatar planilhas (CSV)</h2>
+      <p>Carregue um arquivo <strong>.csv</strong> para exibir como tabela acessível, com cabeçalho fixo, ordenação por coluna e exportação.</p>
+      <div class="grid" style="gap:10px;align-items:end">
+        <div>
+          <label class="label" for="csvInput">Selecionar CSV</label><br/>
+          <input id="csvInput" type="file" accept=".csv,text/csv" aria-describedby="csvHint" />
+          <div id="csvHint" class="muted">Separador vírgula. Campos com vírgula devem estar entre aspas.</div>
+        </div>
+        <div>
+          <label class="label" for="search">Filtrar linhas</label><br/>
+          <input id="search" class="input" type="search" placeholder="Digite para filtrar (ignora maiúsc./minúsc.)" />
+        </div>
+        <div>
+          <button id="btnExport" class="btn" disabled>Exportar CSV formatado</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:12px" aria-live="polite">
+        <table id="tbl" role="table" aria-label="Tabela de dados importados">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">Acessibilidade da tabela:
+        <ul>
+          <li>Uso de <code>scope="col"</code> nos cabeçalhos;</li>
+          <li>Estado de ordenação com <code>aria-sort</code>;</li>
+          <li>Linhas zebradas e realce no foco/hover;</li>
+          <li>Navegação por teclado total.</li>
+        </ul>
+      </p>
+    </section>
+
+    <section aria-labelledby="sec-atalhos">
+      <h2 id="sec-atalhos">Atalhos de teclado</h2>
+      <ul>
+        <li><kbd>Alt</kbd> + <kbd>H</kbd>: alternar alto contraste</li>
+        <li><kbd>Alt</kbd> + <kbd>F</kbd>: alternar fonte amigável</li>
+        <li><kbd>Alt</kbd> + <kbd>=</kbd>: aumentar tamanho do texto</li>
+        <li><kbd>Alt</kbd> + <kbd>-</kbd>: diminuir tamanho do texto</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer role="contentinfo">
+    Feito com HTML, CSS e JavaScript puro — focado em acessibilidade, contraste e organização de dados.
+  </footer>
+
+  <script>
+    // ===== Preferências globais
+    const root = document.documentElement;
+    const body = document.body;
+    const chkContraste = document.getElementById('chkContraste');
+    const chkFonte = document.getElementById('chkFonte');
+    const btnAumentar = document.getElementById('btnAumentar');
+    const btnDiminuir = document.getElementById('btnDiminuir');
+
+    let fontScale = 1;
+
+    function setContraste(on){
+      body.setAttribute('data-contraste', on ? 'alto':'normal');
+      chkContraste.setAttribute('aria-pressed', on);
+    }
+    function setFonte(on){
+      body.setAttribute('data-fonte', on ? 'dys':'normal');
+      chkFonte.setAttribute('aria-pressed', on);
+    }
+    function applyFontScale(){
+      root.style.fontSize = (16 * fontScale) + 'px';
+    }
+
+    chkContraste.addEventListener('change', e=> setContraste(e.target.checked));
+    chkFonte.addEventListener('change', e=> setFonte(e.target.checked));
+    btnAumentar.addEventListener('click', ()=>{fontScale = Math.min(1.6, +(fontScale+0.05).toFixed(2)); applyFontScale();});
+    btnDiminuir.addEventListener('click', ()=>{fontScale = Math.max(0.8, +(fontScale-0.05).toFixed(2)); applyFontScale();});
+
+    // Atalhos
+    window.addEventListener('keydown', (e)=>{
+      if(!e.altKey) return;
+      if(e.key.toLowerCase()==='h'){ e.preventDefault(); chkContraste.click(); }
+      if(e.key.toLowerCase()==='f'){ e.preventDefault(); chkFonte.click(); }
+      if(e.key==='='){ e.preventDefault(); btnAumentar.click(); }
+      if(e.key==='-'){ e.preventDefault(); btnDiminuir.click(); }
+    });
+
+    // ===== Paleta e contraste (WCAG)
+    const fgInput = document.getElementById('fg');
+    const bgInput = document.getElementById('bg');
+    const btnAplicar = document.getElementById('btnAplicar');
+    const result = document.getElementById('resultadoWCAG');
+
+    function hexToRgb(hex){
+      hex = hex.replace('#','');
+      if(hex.length===3){ hex = hex.split('').map(c=>c+c).join(''); }
+      const num = parseInt(hex,16);
+      return {r:(num>>16)&255, g:(num>>8)&255, b:num&255};
+    }
+    function relLuminance({r,g,b}){
+      const srgb = [r,g,b].map(v=>{
+        v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+      });
+      return 0.2126*srgb[0] + 0.7152*srgb[1] + 0.0722*srgb[2];
+    }
+    function contrastRatio(hex1, hex2){
+      const L1 = relLuminance(hexToRgb(hex1));
+      const L2 = relLuminance(hexToRgb(hex2));
+      const [a,b] = L1>L2 ? [L1,L2] : [L2,L1];
+      return (a+0.05)/(b+0.05);
+    }
+
+    function aplicarCores(){
+      const fg = fgInput.value; const bg = bgInput.value;
+      const ratio = contrastRatio(fg,bg);
+      const okAA = ratio >= 4.5;  // texto normal
+      const okAAA = ratio >= 7.0;
+      result.textContent = `Contraste: ${ratio.toFixed(2)} — ${(okAA? 'Atende AA':'Não atende AA')} | ${(okAAA? 'Atende AAA':'Não atende AAA')}`;
+      result.style.background = bg; result.style.color = fg; result.style.borderColor = 'var(--border)';
+      // aplicar nas amostras
+      document.getElementById('sw1').style.backgroundColor = bg; document.getElementById('sw1').style.color = fg;
+      document.getElementById('sw2').style.backgroundColor = fg; document.getElementById('sw2').style.color = bg;
+      document.getElementById('sw3').style.background = `linear-gradient(0deg, ${bg}, ${bg})`; document.getElementById('sw3').style.color = fg;
+    }
+
+    btnAplicar.addEventListener('click', aplicarCores);
+
+    // ===== Simulação de daltonismo
+    const simArea = document.getElementById('simArea');
+    document.querySelectorAll('input[name="sim"]').forEach(r=>{
+      r.addEventListener('change', ()=>{
+        const val = document.querySelector('input[name="sim"]:checked').value;
+        simArea.style.filter = 'none';
+        if(val==='protanopia') simArea.style.filter = 'url(#prot)';
+        if(val==='deuteranopia') simArea.style.filter = 'url(#deut)';
+        if(val==='tritanopia') simArea.style.filter = 'url(#trit)';
+      })
+    });
+
+    // ===== Planilhas (CSV) — parsing simples com aspas
+    const csvInput = document.getElementById('csvInput');
+    const search = document.getElementById('search');
+    const btnExport = document.getElementById('btnExport');
+    const tbl = document.getElementById('tbl');
+    const thead = tbl.querySelector('thead');
+    const tbody = tbl.querySelector('tbody');
+
+    let data = []; // array de objetos
+    let headers = [];
+    let sortState = {key:null, dir:1};
+
+    function parseCSV(text){
+      const rows = [];
+      let cur = '', row = [], inQuotes = false;
+      for(let i=0;i<text.length;i++){
+        const c = text[i];
+        if(c==='"'){
+          if(inQuotes && text[i+1]==='"'){ cur+='"'; i++; } else { inQuotes = !inQuotes; }
+        } else if(c===',' && !inQuotes){ row.push(cur); cur=''; }
+        else if((c==='\n' || c==='\r') && !inQuotes){ if(cur!=='' || row.length>0){ row.push(cur); rows.push(row); row=[]; cur=''; } }
+        else { cur+=c; }
+      }
+      if(cur!=='' || row.length){ row.push(cur); rows.push(row); }
+      return rows.filter(r=>r.length>0 && r.some(c=>c!==''));
+    }
+
+    function renderTable(){
+      thead.innerHTML = ''; tbody.innerHTML='';
+      if(!data.length){return}
+      // Cabeçalho
+      const trh = document.createElement('tr');
+      headers.forEach((h,i)=>{
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.tabIndex = 0;
+        th.setAttribute('role','columnheader');
+        th.setAttribute('aria-sort', sortState.key===h ? (sortState.dir===1?'ascending':'descending') : 'none');
+        const btn = document.createElement('button');
+        btn.innerHTML = `<span>${h||('Coluna '+(i+1))}</span> <span class="arrow" aria-hidden="true"></span>`;
+        btn.addEventListener('click', ()=> sortBy(h));
+        th.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); sortBy(h); }});
+        th.appendChild(btn);
+        trh.appendChild(th);
+      });
+      thead.appendChild(trh);
+
+      // Corpo
+      const q = search.value.trim().toLowerCase();
+      data.forEach(row=>{
+        if(q){
+          const hit = headers.some(k=> String(row[k]).toLowerCase().includes(q));
+          if(!hit) return;
+        }
+        const tr = document.createElement('tr');
+        headers.forEach(k=>{
+          const td = document.createElement('td');
+          td.textContent = row[k];
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      btnExport.disabled = data.length===0;
+    }
+
+    function sortBy(key){
+      if(sortState.key===key){ sortState.dir *= -1; } else { sortState.key = key; sortState.dir = 1; }
+      data.sort((a,b)=>{
+        const va = a[key]??''; const vb = b[key]??'';
+        const na = parseFloat(String(va).replace(',', '.'));
+        const nb = parseFloat(String(vb).replace(',', '.'));
+        const bothNum = !isNaN(na) && !isNaN(nb);
+        if(bothNum){ return (na-nb)*sortState.dir; }
+        return String(va).localeCompare(String(vb), 'pt', {numeric:true}) * sortState.dir;
+      });
+      renderTable();
+    }
+
+    csvInput.addEventListener('change', async (e)=>{
+      const file = e.target.files?.[0];
+      if(!file) return;
+      const text = await file.text();
+      const rows = parseCSV(text);
+      if(!rows.length) return;
+      headers = rows[0];
+      data = rows.slice(1).map(r=>{
+        const obj = {}; headers.forEach((h,i)=> obj[h||('Coluna_'+(i+1))] = r[i]??''); return obj;
+      });
+      sortState = {key:null, dir:1};
+      renderTable();
+      thead.querySelector('th')?.focus();
+    });
+
+    search.addEventListener('input', renderTable);
+
+    btnExport.addEventListener('click', ()=>{
+      if(!data.length) return;
+      const cols = headers;
+      const csv = [cols.map(s=> '"'+String(s).replaceAll('"','""')+'"').join(',')]
+        .concat(data.map(row=> cols.map(k=> '"'+String(row[k]??'').replaceAll('"','""')+'"').join(',')))
+        .join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'planilha_formatada.csv'; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 1000);
+    });
+  </script>
+</body>
+</html>
